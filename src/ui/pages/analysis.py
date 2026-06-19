@@ -37,7 +37,7 @@ def render():
     with col4:
         run_recommendations = st.checkbox("💡 Recommendations", value=True)
 
-    if st.button("▶️ Run Selected Agents", use_container_width=True):
+    if st.button("▶️ Run Selected Agents", width='stretch'):
         selected_agents = []
         if run_analysis:
             selected_agents.append("analysis")

@@ -64,7 +64,7 @@ def render():
         )
 
     df_holdings = pd.DataFrame(holdings_data)
-    st.dataframe(df_holdings, use_container_width=True, hide_index=True)
+    st.dataframe(df_holdings, width='stretch', hide_index=True)
 
     # Sector allocation and market conditions
     col1, col2 = st.columns(2)
@@ -97,16 +97,16 @@ def render():
     col1, col2, col3 = st.columns(3)
 
     with col1:
-        if st.button("🔍 Run Full Analysis", use_container_width=True, key="analyze_btn"):
+        if st.button("🔍 Run Full Analysis", width='stretch', key="analyze_btn"):
             st.session_state.page = "analysis"
             st.rerun()
 
     with col2:
-        if st.button("💡 Get Recommendations", use_container_width=True, key="recommend_btn"):
+        if st.button("💡 Get Recommendations", width='stretch', key="recommend_btn"):
             st.session_state.page = "recommendations"
             st.rerun()
 
     with col3:
-        if st.button("⚙️ Portfolio Settings", use_container_width=True, key="settings_btn"):
+        if st.button("⚙️ Portfolio Settings", width='stretch', key="settings_btn"):
             st.session_state.page = "settings"
             st.rerun()

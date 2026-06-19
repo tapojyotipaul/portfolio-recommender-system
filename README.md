@@ -2,6 +2,12 @@
 
 An AI-powered multi-agent portfolio recommendation system built with OpenAI SDK, Streamlit, and modern Python. This system analyzes investment portfolios, market conditions, and generates actionable recommendations using coordinated AI agents.
 
+> 📚 **Documentation set**: This file covers features and usage. For deeper dives see
+> [ARCHITECTURE.md](ARCHITECTURE.md) (module design & patterns),
+> [AGENTS.md](AGENTS.md) (agent internals & extension),
+> [SETUP_AND_RUN.md](SETUP_AND_RUN.md) (install/verify/deploy),
+> [QUICKSTART.md](QUICKSTART.md) (5-minute walkthrough).
+
 ## 🌟 Features
 
 ### Core Functionality
@@ -44,12 +50,21 @@ An AI-powered multi-agent portfolio recommendation system built with OpenAI SDK,
 
 ```
 portfolio-recommender-system/
-├── app.py                 # Main Streamlit application
-├── config.py              # Configuration & mock data
-├── utils.py               # Agent logic & utilities
-├── requirements.txt       # Python dependencies
-└── README.md              # This file
+├── app.py                       # Streamlit entry point (router only)
+├── src/
+│   ├── config/                  # Settings, constants, mock data
+│   ├── models/                  # Type-safe dataclasses (Portfolio, Market, Recommendation)
+│   ├── agents/                  # BaseAgent + 4 specialized agents
+│   ├── services/                # Business logic (PortfolioService, MarketService)
+│   ├── ui/pages/                # One module per Streamlit page
+│   ├── utils/                   # Logger, cache, helpers
+│   └── orchestrator.py          # Agent coordination (parallel execution)
+├── tests/                       # pytest unit tests
+├── requirements.txt             # Python dependencies
+└── README.md                    # This file
 ```
+
+See [ARCHITECTURE.md](ARCHITECTURE.md) for the full module breakdown and design patterns used.
 
 ### Data Flow
 
@@ -145,7 +160,7 @@ The application will open in your browser at `http://localhost:8501`
 
 ### Mock Data Structure
 
-The system uses mock data for demonstration. Modify `config.py` to customize:
+The system uses mock data for demonstration. Modify `src/config/mock_data.py` to customize:
 
 ```python
 # Mock Holdings
@@ -161,11 +176,11 @@ MOCK_MARKET_CONDITIONS = {
     # Add more conditions...
 }
 
-# Risk Profiles
-RISK_PROFILES = {
-    "Conservative": {"stocks": 40, "bonds": 40, "cash": 20},
-    "Moderate": {"stocks": 60, "bonds": 30, "cash": 10},
-    "Aggressive": {"stocks": 80, "bonds": 15, "cash": 5},
+# Risk Profiles (src/config/constants.py)
+RISK_PROFILE_ALLOCATIONS = {
+    RiskProfile.CONSERVATIVE: {"stocks": 40, "bonds": 40, "cash": 20},
+    RiskProfile.MODERATE: {"stocks": 60, "bonds": 30, "cash": 10},
+    RiskProfile.AGGRESSIVE: {"stocks": 80, "bonds": 15, "cash": 5},
 }
 ```
 
@@ -207,33 +222,40 @@ Three pre-configured risk profiles:
 
 ### Mock API Integration
 
-Currently, the system uses mock responses simulating OpenAI API calls:
+Currently, each agent (`src/agents/*.py`) generates its report from mock portfolio/market
+data instead of calling the OpenAI API, so the app runs end-to-end with zero external
+dependencies or API keys.
 
 ```python
-# In utils.py
-def simulate_agent_call(agent_type: str, context: Dict[str, Any]) -> str:
-    # Returns mock response without actual API call
-    # Replace with real OpenAI API calls for production
+# src/agents/analysis.py
+class AnalysisAgent(BaseAgent):
+    def execute(self, context: Dict[str, Any]) -> str:
+        portfolio: Portfolio = context.get("portfolio")
+        return self._generate_report(portfolio)  # mock report, no API call
 ```
 
-**To integrate real OpenAI API:**
+**To integrate real OpenAI API**, replace the `execute()` body in any agent under
+`src/agents/` with a real call, e.g.:
 
 ```python
 from openai import OpenAI
+from src.config import settings
 
-client = OpenAI(api_key=os.getenv("OPENAI_API_KEY"))
+client = OpenAI(api_key=settings.OPENAI_API_KEY)
 
-def analyze_with_openai(context):
-    response = client.chat.completions.create(
-        model="gpt-4",
-        messages=[
-            {"role": "system", "content": "You are a portfolio analysis agent..."},
-            {"role": "user", "content": json.dumps(context)}
-        ],
-        temperature=0.7,
-        max_tokens=1500
-    )
-    return response.choices[0].message.content
+class AnalysisAgent(BaseAgent):
+    def execute(self, context: Dict[str, Any]) -> str:
+        portfolio = context["portfolio"]
+        response = client.chat.completions.create(
+            model=settings.MODEL,
+            messages=[
+                {"role": "system", "content": "You are a portfolio analysis agent..."},
+                {"role": "user", "content": json.dumps(portfolio.sector_allocation)},
+            ],
+            temperature=0.7,
+            max_tokens=1500,
+        )
+        return response.choices[0].message.content
 ```
 
 ---
@@ -285,14 +307,19 @@ def analyze_with_openai(context):
 ## 🧪 Testing & Development
 
 ### Testing Agent Responses
-Run individual agent tests:
+Run the pytest suite or exercise an agent directly:
 
 ```bash
-# Test Analysis Agent
-python -c "from utils import analyze_holdings; print(analyze_holdings({}))"
+# Run the full unit test suite
+pytest tests/ -v
 
-# Test Market Agent
-python -c "from utils import analyze_market_conditions; print(analyze_market_conditions({}))"
+# Test Analysis Agent directly
+python -c "
+from src.services import PortfolioService
+from src.agents import AnalysisAgent
+agent = AnalysisAgent()
+print(agent.execute({'portfolio': PortfolioService.load_portfolio()}))
+"
 ```
 
 ### Debugging
@@ -342,7 +369,9 @@ streamlit run app.py --logger.level=debug
 
 ### Connecting Real Market Data
 ```python
+# src/services/portfolio.py
 import yfinance as yf
+from src.config import MOCK_HOLDINGS
 
 def fetch_real_prices():
     tickers = list(MOCK_HOLDINGS.keys())
@@ -432,6 +461,9 @@ docker run -p 8501:8501 portfolio-recommender
 | `python-dotenv` | 1.0.0 | Environment management |
 | `pydantic` | 2.4.0 | Data validation |
 
+`requirements.txt` also pins dev tooling (`pytest`, `pytest-cov`, `black`, `flake8`, `mypy`)
+used for testing and linting — see [SETUP_AND_RUN.md](SETUP_AND_RUN.md) for the dev workflow.
+
 ---
 
 ## 🤝 Contributing
@@ -460,7 +492,7 @@ Solution: pip install -r requirements.txt --upgrade
 
 **Issue**: Agents returning empty responses
 ```
-Solution: Check config.py mock data is properly defined
+Solution: Check src/config/mock_data.py is properly defined
 ```
 
 **Issue**: Slow performance

@@ -60,12 +60,12 @@ def render():
 
     with col2:
         st.markdown("**Data Export**")
-        if st.button("Download Portfolio Report (PDF)", use_container_width=True):
+        if st.button("Download Portfolio Report (PDF)", width='stretch'):
             st.info("📥 Portfolio report downloaded!")
 
     st.divider()
 
-    if st.button("💾 Save Settings", use_container_width=True, type="primary"):
+    if st.button("💾 Save Settings", width='stretch', type="primary"):
         st.success(
             f"✅ Settings saved!\n- Rebalance Frequency: {rebalance_freq}\n- Risk Tolerance: {risk_tolerance}"
         )

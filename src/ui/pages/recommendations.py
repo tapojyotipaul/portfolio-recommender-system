@@ -23,15 +23,15 @@ def render():
     col1, col2, col3 = st.columns(3)
 
     with col1:
-        if st.button("🛡️ Conservative", use_container_width=True, key="conservative"):
+        if st.button("🛡️ Conservative", width='stretch', key="conservative"):
             st.session_state.selected_profile = "Conservative"
 
     with col2:
-        if st.button("⚖️ Moderate", use_container_width=True, key="moderate"):
+        if st.button("⚖️ Moderate", width='stretch', key="moderate"):
             st.session_state.selected_profile = "Moderate"
 
     with col3:
-        if st.button("🚀 Aggressive", use_container_width=True, key="aggressive"):
+        if st.button("🚀 Aggressive", width='stretch', key="aggressive"):
             st.session_state.selected_profile = "Aggressive"
 
     if "selected_profile" in st.session_state:
@@ -59,7 +59,7 @@ def render():
         # Generate recommendations
         st.subheader("2. AI-Generated Recommendations")
 
-        if st.button("🤖 Generate AI Recommendations", use_container_width=True):
+        if st.button("🤖 Generate AI Recommendations", width='stretch'):
             with st.spinner("Analyzing portfolio and market data..."):
                 try:
                     results = orchestrator.execute_specific_agents(
@@ -106,7 +106,7 @@ def render():
         ]
 
         df_actions = pd.DataFrame(actions)
-        st.dataframe(df_actions, use_container_width=True, hide_index=True)
+        st.dataframe(df_actions, width='stretch', hide_index=True)
 
         # Risk assessment
         st.subheader("4. Risk Assessment")

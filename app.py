@@ -61,7 +61,7 @@ def render_sidebar():
         }
 
         for page_id, label in pages.items():
-            if st.button(label, use_container_width=True, key=f"nav_{page_id}"):
+            if st.button(label, width='stretch', key=f"nav_{page_id}"):
                 st.session_state.page = page_id
                 st.rerun()
 
